@@ -24,15 +24,20 @@ counter arr =
   -}
   M.toList $ M.fromListWith (+) [(x, 1) | x <- arr]
 
-part1 = do
-  contents <- readFile "small.txt"
+solver sortFn = do
+  contents <- readFile "input.txt"
 
   let nums = (mapMaybe readMaybe . lines) contents :: [Int]
-  let counts = sortOn (Down . snd) $ counter nums
+  let counts = sortFn $ counter nums
   let sortedByCount = take 3 $ map fst counts
 
   let result = foldl' (*) 1 sortedByCount :: Int
   print result
 
+part1 = solver $ sortOn (Down . snd)
+
+part2 = solver $ sortOn snd
+
 main = do
   pure part1 ()
+  pure part2 ()
