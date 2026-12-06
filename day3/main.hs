@@ -1,12 +1,20 @@
-countSquares grid i j n
-  | grid !! i !! j /= '#' = 0
-  | otherwise = sum $ map (\arr -> fromEnum $ all (\(x, y) -> grid !! x !! y == '#') arr) [[(i + k, j), (i, j + k), (i + k, j + k)] | k <- [1 .. min (n - i - 1) (n - j - 1)]]
+countSquares grid r c =
+  length
+    [ ()
+    | i <- [0 .. r - 1],
+      j <- [0 .. c - 1],
+      grid !! i !! j == '#',
+      k <- [1 .. min (r - i - 1) (c - j - 1)],
+      grid !! (i + k) !! j == '#',
+      grid !! i !! (j + k) == '#',
+      grid !! (i + k) !! (j + k) == '#'
+    ]
+
+part1 grid =
+  countSquares grid (length grid) (length $ grid !! 0)
 
 main = do
-  raw <- readFile "small.txt"
+  raw <- readFile "input.txt"
   let grid = lines raw
 
-  let n = length grid
-  let count = sum $ map (\i -> sum $ map (\j -> countSquares grid i j n) [0 .. n - 1]) [0 .. n - 1]
-
-  print count
+  print $ part1 grid
