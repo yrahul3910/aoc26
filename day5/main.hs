@@ -1,5 +1,6 @@
 import Control.Monad (replicateM)
 import Data.Char (intToDigit)
+import Data.Sequence qualified as Q
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Numeric (showInt, showOct)
@@ -44,12 +45,24 @@ transform n op
        in subDigits n (parts !! 0) (parts !! 1)
   | otherwise = appendDigit n (read op)
 
+part1 :: [String] -> Int
 part1 buttons = sum $ S.fromList $ map (foldl transform 0) combos
   where
     combos = replicateM 3 buttons :: [[String]]
+
+solvePart2 :: [String] -> S.Set Int -> [Int] -> (S.Set Int, S.Set Int)
+solvePart2 _ seen [] = (seen, S.empty)
+solvePart2 buttons seen q =
+  solvePart2 buttons (S.union seen unseen) (S.toList unseen)
+  where
+    transformed = S.fromList $ filter (< 10000) $ map transform q <*> buttons :: S.Set Int
+    unseen = S.filter (< 10000) $ S.difference transformed seen
+
+part2 buttons = sum $ fst $ solvePart2 buttons S.empty [0]
 
 main = do
   raw <- readFile "input.txt"
   let buttons = map (filter (`notElem` "[]")) (words raw) :: [String]
 
   print $ part1 buttons
+  print $ part2 buttons
