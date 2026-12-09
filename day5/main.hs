@@ -2,40 +2,54 @@ import Control.Monad (replicateM)
 import Data.Char (intToDigit)
 import Data.Set qualified as S
 import Data.Text qualified as T
-import GHC.Internal.Numeric (showInt, showOct)
+import Numeric (showInt, showOct)
 
+-- | Convert an integer to a `Text`.
 toText :: Int -> T.Text
 toText = T.pack . show
 
+-- | Convert the number to octal, then read that representation in base 10.
+--
+-- ## Example
+--
+-- > toOctDigits 12   -- returns 14
 toOctDigits :: Int -> Int
 toOctDigits 0 = 0
 toOctDigits n = 10 * toOctDigits q + r
   where
     (q, r) = n `divMod` 8
 
+-- | Append a digit to the end of a number.
+--
+-- Assumes the second argument `n` (the digit) is positive and under 10. Regardless, this
+-- function returns 10 * v + n.
 appendDigit :: Int -> Int -> Int
 appendDigit 0 n = n
 appendDigit v n = 10 * v + n
 
+-- | Replace all occurrences of one substring with another in a number's decimal representation.
+subDigits :: (Read c) => Int -> T.Text -> T.Text -> c
 subDigits v a b =
   read . T.unpack $ T.replace a b (toText v)
 
+-- | Transform a value according to the puzzle's rules.
 transform :: Int -> String -> Int
 transform n "bksp" = n `div` 10
 transform n "oct" = toOctDigits n
+transform n ('/' : a) = n `div` (read a)
+transform n ('*' : a) = n * read a
 transform n op
   | T.isInfixOf (T.pack "->") (T.pack op) =
       let parts = T.splitOn (T.pack "->") (T.pack op)
        in subDigits n (parts !! 0) (parts !! 1)
-  | (op !! 0) == '/' = let ('/' : a) = op in n `div` (read a)
-  | (op !! 0) == '*' = let ('*' : a) = op in n * (read a)
   | otherwise = appendDigit n (read op)
+
+part1 buttons = sum $ S.fromList $ map (foldl transform 0) combos
+  where
+    combos = replicateM 3 buttons :: [[String]]
 
 main = do
   raw <- readFile "input.txt"
-  let buttons = map (filter (`notElem` "[]")) (words raw)
-  let combos = replicateM 3 buttons :: [[String]]
+  let buttons = map (filter (`notElem` "[]")) (words raw) :: [String]
 
-  let result = sum $ S.fromList $ map (foldl transform 0) combos
-
-  print result
+  print $ part1 buttons
